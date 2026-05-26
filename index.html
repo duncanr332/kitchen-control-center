@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Restaurant Cost Command Center</title>
+    <link rel="stylesheet" href="./styles.css">
+  </head>
+  <body>
+    <section class="auth-screen" id="authScreen" aria-label="Sign in">
+      <div class="auth-panel">
+        <div class="brand auth-brand">
+          <span class="brand-mark" aria-hidden="true">R</span>
+          <div>
+            <strong>Cost Command</strong>
+            <span>Restaurant cost control</span>
+          </div>
+        </div>
+        <div>
+          <p class="eyebrow">Secure workspace</p>
+          <h1>Sign in to your command center</h1>
+          <p class="auth-copy">Use the demo login or create a local demo account to preview owner and manager workflows.</p>
+        </div>
+        <form id="authForm" class="auth-form auth-step active">
+          <label>
+            Email
+            <input name="email" type="email" value="owner@demobistro.com" autocomplete="email" required>
+          </label>
+          <label>
+            Mobile phone
+            <input name="phone" type="tel" value="(555) 214-8900" autocomplete="tel" required>
+          </label>
+          <label>
+            Password
+            <input name="password" type="password" value="cost1234" autocomplete="current-password" minlength="6" required>
+          </label>
+          <label>
+            Two-factor method
+            <select name="mfaMethod">
+              <option value="email">Email code</option>
+              <option value="sms">Text message code</option>
+            </select>
+          </label>
+          <label>
+            Role
+            <select name="role">
+              <option>Owner</option>
+              <option>Manager</option>
+              <option>Bookkeeper</option>
+            </select>
+          </label>
+          <button class="primary-action full" type="submit">Sign In</button>
+          <button class="secondary-action full" id="createDemoUser" type="button">Create Demo Account</button>
+          <p class="auth-error" id="authError" role="alert"></p>
+          <p class="auth-hint">Demo password: cost1234</p>
+        </form>
+        <form id="mfaForm" class="auth-form auth-step">
+          <div class="mfa-notice">
+            <strong id="mfaDestination">Verification code sent</strong>
+            <span id="mfaDemoCode">Demo code: 000000</span>
+          </div>
+          <label>
+            Six-digit code
+            <input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required>
+          </label>
+          <button class="primary-action full" type="submit">Verify And Enter</button>
+          <button class="secondary-action full" id="backToPassword" type="button">Back To Password</button>
+          <p class="auth-error" id="mfaError" role="alert"></p>
+          <p class="auth-hint">Production would send this code through email or SMS and expire it after a few minutes.</p>
+        </form>
+      </div>
+    </section>
+
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Workspace navigation">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">R</span>
+          <div>
+            <strong>Cost Command</strong>
+            <span>Demo Bistro</span>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Main">
+          <a class="active" href="#dashboard">Dashboard</a>
+          <a href="#purchases">Purchases</a>
+          <a href="#imports">Imports</a>
+          <a href="#integrations">Integrations</a>
+          <a href="#targets">Targets</a>
+          <a href="#account">Account</a>
+        </nav>
+
+        <section class="sync-card" aria-label="Connection status">
+          <p>Last sync</p>
+          <strong id="lastSync">2 min ago</strong>
+          <span>Toast sales, Square labor, delivery sales</span>
+        </section>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Near real time cost control</p>
+            <h1>Restaurant Cost Command Center</h1>
+          </div>
+          <div class="topbar-actions">
+            <div class="user-pill" id="userPill">Owner</div>
+            <button class="icon-button" id="refreshButton" aria-label="Refresh dashboard" title="Refresh dashboard">
+              <span aria-hidden="true">↻</span>
+            </button>
+            <button class="primary-action" id="openPurchaseForm">Add Purchase</button>
+          </div>
+        </header>
+
+        <section class="control-strip" aria-label="Dashboard filters">
+          <div class="segmented" role="group" aria-label="Time period">
+            <button class="active" data-period="week">This Week</button>
+            <button data-period="month">This Month</button>
+          </div>
+          <label class="select-wrap">
+            Location
+            <select id="locationSelect">
+              <option value="demo-bistro">Demo Bistro</option>
+              <option value="north-room">North Room</option>
+              <option value="counter-service">Counter Service</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="alert-row" id="alerts" aria-live="polite"></section>
+
+        <section class="metric-grid" id="dashboard" aria-label="Cost dashboard"></section>
+
+        <section class="split-layout">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Profitability</p>
+                <h2>Prime Cost Watch</h2>
+              </div>
+              <span class="status-pill warning" id="primeStatus">Watch</span>
+            </div>
+            <div class="bar-stack" id="costBars"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Delivery</p>
+                <h2>Marketplace Fees</h2>
+              </div>
+              <span class="status-pill" id="deliveryNet">Net $0</span>
+            </div>
+            <div class="delivery-list" id="deliveryList"></div>
+          </div>
+        </section>
+
+        <section class="workspace-grid">
+          <div class="panel" id="purchases">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Purchases</p>
+                <h2>Recent Activity</h2>
+              </div>
+              <button class="secondary-action" id="samplePurchase">Add farmers market run</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Vendor</th>
+                    <th>Category</th>
+                    <th>Source</th>
+                    <th class="numeric">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="purchaseTable"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel form-panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Manual entry</p>
+                <h2>Add Purchase</h2>
+              </div>
+            </div>
+            <form id="purchaseForm">
+              <label>
+                Date
+                <input name="date" type="date" required>
+              </label>
+              <label>
+                Vendor
+                <input name="vendor" type="text" placeholder="Restaurant Depot" required>
+              </label>
+              <div class="form-row">
+                <label>
+                  Category
+                  <select name="category">
+                    <option>Food</option>
+                    <option>Beverage</option>
+                    <option>Paper</option>
+                    <option>Cleaning</option>
+                    <option>Repairs</option>
+                    <option>Other</option>
+                  </select>
+                </label>
+                <label>
+                  Amount
+                  <input name="amount" type="number" min="0" step="0.01" placeholder="0.00" required>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>
+                  Tax
+                  <input name="tax" type="number" min="0" step="0.01" placeholder="0.00">
+                </label>
+                <label>
+                  Payment
+                  <select name="payment">
+                    <option>Card</option>
+                    <option>ACH</option>
+                    <option>Cash</option>
+                    <option>Check</option>
+                  </select>
+                </label>
+              </div>
+              <label>
+                Notes
+                <textarea name="notes" rows="3" placeholder="Emergency produce order"></textarea>
+              </label>
+              <button class="primary-action full" type="submit">Save Purchase</button>
+            </form>
+          </div>
+        </section>
+
+        <section class="workspace-grid">
+          <div class="panel" id="imports">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Invoices</p>
+                <h2>Upload Center</h2>
+              </div>
+              <span class="status-pill" id="uploadStatus">Ready</span>
+            </div>
+            <label class="drop-zone" for="csvInput">
+              <strong>CSV invoice upload</strong>
+              <span>Columns accepted: date, vendor, category, amount</span>
+              <input id="csvInput" type="file" accept=".csv,text/csv">
+            </label>
+            <div class="import-methods" aria-label="Supported import methods">
+              <span>Email invoices</span>
+              <span>PDF upload</span>
+              <span>Receipt photo</span>
+              <span>Manual purchase</span>
+            </div>
+          </div>
+
+          <div class="panel" id="targets">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Targets</p>
+                <h2>Cost Limits</h2>
+              </div>
+              <span class="status-pill">Auto alerts on</span>
+            </div>
+            <div class="target-list">
+              <label>
+                Food cost target
+                <input id="foodTarget" type="range" min="20" max="40" value="28">
+                <strong><span id="foodTargetValue">28</span>%</strong>
+              </label>
+              <label>
+                Beverage cost target
+                <input id="bevTarget" type="range" min="15" max="35" value="23">
+                <strong><span id="bevTargetValue">23</span>%</strong>
+              </label>
+              <label>
+                Labor target
+                <input id="laborTarget" type="range" min="22" max="45" value="34">
+                <strong><span id="laborTargetValue">34</span>%</strong>
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel integration-panel" id="integrations">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Setup</p>
+              <h2>Supplier And POS Integrations</h2>
+            </div>
+            <span class="status-pill">Viable MVP paths</span>
+          </div>
+          <div class="integration-summary">
+            <article>
+              <strong>Best launch path</strong>
+              <span>Support API where approved, EDI where available, plus email/PDF/CSV as the universal fallback.</span>
+            </article>
+            <article>
+              <strong>Broadline reality</strong>
+              <span>Sysco, US Foods, and PFG workflows usually depend on customer account access, partner approval, EDI feeds, portal exports, or invoice forwarding.</span>
+            </article>
+            <article>
+              <strong>Data model</strong>
+              <span>Every supplier normalizes to invoice date, vendor, category, GL bucket, subtotal, tax, fees, credits, and line items.</span>
+            </article>
+          </div>
+          <div class="supplier-grid" id="supplierGrid"></div>
+        </section>
+
+        <section class="workspace-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Connect supplier</p>
+                <h2>Integration Setup</h2>
+              </div>
+              <span class="status-pill" id="connectionStatus">No setup running</span>
+            </div>
+            <form id="supplierForm">
+              <label>
+                Supplier
+                <select name="supplier" id="supplierSelect"></select>
+              </label>
+              <label>
+                Preferred method
+                <select name="method">
+                  <option>Email invoice forwarding</option>
+                  <option>CSV/portal export</option>
+                  <option>PDF invoice parsing</option>
+                  <option>EDI invoice feed</option>
+                  <option>Direct API or partner API</option>
+                </select>
+              </label>
+              <div class="form-row">
+                <label>
+                  Account number
+                  <input name="account" type="text" placeholder="Optional">
+                </label>
+                <label>
+                  Contact email
+                  <input name="contact" type="email" placeholder="rep@example.com">
+                </label>
+              </div>
+              <label>
+                Notes
+                <textarea name="notes" rows="3" placeholder="Rep name, portal export steps, invoice email, EDI contact, or special category rules"></textarea>
+              </label>
+              <button class="primary-action full" id="saveSupplierSetup" type="button">Save Integration Setup</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <p class="eyebrow">Data pipeline</p>
+                <h2>Normalized Import Flow</h2>
+              </div>
+              <span class="status-pill">Built for scale</span>
+            </div>
+            <div class="pipeline-list">
+              <div><strong>1</strong><span>Collect invoice from API, EDI, email, PDF, CSV, photo, or manual entry.</span></div>
+              <div><strong>2</strong><span>Parse vendor, invoice date, totals, credits, tax, fees, and line items.</span></div>
+              <div><strong>3</strong><span>Map products into food, beverage, paper, cleaning, repairs, or other.</span></div>
+              <div><strong>4</strong><span>Post clean totals into dashboard, reports, and target alerts.</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel integration-panel">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Ecosystem</p>
+              <h2>Integration Roadmap</h2>
+            </div>
+            <span class="status-pill">MVP scope</span>
+          </div>
+          <div class="integration-grid" id="integrationGrid"></div>
+        </section>
+
+        <section class="panel" id="account">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow">Account</p>
+              <h2>Users And Access</h2>
+            </div>
+            <button class="secondary-action" id="signOutButton">Sign Out</button>
+          </div>
+          <div class="account-grid">
+            <article>
+              <strong id="accountEmail">owner@demobistro.com</strong>
+              <span id="accountRole">Owner access</span>
+            </article>
+            <article>
+              <strong>Two-factor authentication</strong>
+              <span id="accountMfa">Email or SMS verification required at sign in.</span>
+            </article>
+            <article>
+              <strong>Password policy</strong>
+              <span>Production app should use hashed passwords, MFA, sessions, audit logs, and role permissions.</span>
+            </article>
+            <article>
+              <strong>Restaurant access</strong>
+              <span>Owner can manage integrations; manager can enter purchases; bookkeeper can review imports and reports.</span>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="./script.js?v=2"></script>
+    <script src="./backend-client.js"></script>
+  </body>
+</html>
